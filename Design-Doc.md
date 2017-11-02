@@ -109,6 +109,7 @@ Supported arguments in query_string:
 
 #### Geo-based server selection policy
 By default, mlab-ns selects a SliverTool using the ‘closest-node’ policy, which means that the user is directed to a server in the geographically closest site. The server is chosen each time randomly from the servers in the same site, to ensure fairness. The geolocation data of the client making the request is included automatically in the headers of the request by Google AppEngine infrastructure:
+
     self.request.headers['X-AppEngine-City']
     self.request.headers['X-AppEngine-Region']       
     self.request.headers['X-AppEngine-Country']
