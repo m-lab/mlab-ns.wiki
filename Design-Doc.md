@@ -1,6 +1,4 @@
-# mlab-ns Design Doc
-
-## Introduction
+# Introduction
 
 The M-Lab Naming Service (aka mlab-ns) is a distributed system based on Google AppEngine that ‘routes’ HTTP requests for tools hosted on M-Lab to the best server, according to different policies.
 
@@ -12,16 +10,18 @@ In a typical usage scenario, a user runs one of the measurement tools that are h
 
 When the request arrives to mlab-ns, the geolocation of the user is automatically included in the HTTP headers by the Google AppEngine infrastructure. Note that the user is not required to consent to this information being sent. Finally, using this information, mlab-ns selects the best M-Lab server (according to various metrics) and redirects the user to the corresponding URL.
 
-### M-Lab Entities
+## M-Lab Entities
+![M-Lab Entities Chart](https://raw.githubusercontent.com/wiki/m-lab/mlab-ns/assets/images/mlab_ns-entities_chart.png)
+
 A single slice can run more than one Tool (e.g., gt_partha contains both pathload2 and shaperprobe).
 A SliverTool is an instance of a specific tool running in a specific Sliver. 
 A SliverTool can have 2 states
 * Online, if it can serve traffic.
 * Offline, if it cannot serve traffic.
 
-## Architecture 
+# Architecture 
 
-### SliverTool and Site DB
+## SliverTool and Site DB
 
 Every registered SliverTool has a corresponding entry in the SliverTool table.
 The Site DB contains geolocation data of the M-Lab sites.
@@ -34,7 +34,7 @@ For a complete snapshot of the current DB see:
 * http://mlab-ns.appspot.com/admin/sliver_tools
 * http://mlab-ns.appspot.com/admin/sites
 
-### Detecting New Sites 
+## Detecting New Sites 
 
 mlab-ns detects new sites through a cron job that runs once daily. It causes mlab-ns to query Nagios via the following URL:
 
@@ -42,7 +42,7 @@ mlab-ns detects new sites through a cron job that runs once daily. It causes mla
 
 mlab-ns then compares this if any new sites appear in this list, and if so, registers the new sites in the data store.
 
-### Detecting Slice Availability Changes
+## Detecting Slice Availability Changes
 
 mlab-ns is integrated with Nagios, M-Lab’s monitoring system, to check which slivers are available. In particular, mlab-ns queries Nagios every minute and updates the status of the slivers accordingly. 
 
@@ -65,7 +65,7 @@ Each line describes the status of a sliver:
 * **STATE**: 0 means OK, the sliver is running.
 * **STATE_TYPE**:  1 means it's a nagios "hard" state, meaning it's been this way for a while; the previous state, whether OK or not, has been that way consistently for the last several checks.
 
-### Detecting IP Address Changes
+## Detecting IP Address Changes
 
 mlab-ns detects changes to M-Lab site IP addresses via a cron job that runs once daily. It checks Nagios via the following URL:
 
@@ -84,14 +84,14 @@ Where each field is separated by commas. An example of partial results from this
 
 Using this information, mlab-ns adds sliver information to its data store (for previously unknown slivers) or updates the existing sliver entries in the data store (for previously added slivers).
 
-### LookupHandler
+## LookupHandler
 
 The LookupHandler ‘routes’ HTTP requests for tools hosted on M-Lab to the best server, according to different policies. Based on the lookup arguments specified in the URL, the response can be:
 
 * An HTTP redirect to the SliverTool’s URL
 * An explicit response, whose body contains the SliverTool information (IPv4 address, IPv6 address, URL, …) encoded in a format specified in the request
 
-#### URL format
+### URL format
 
 **GET http://mlab-ns.appspot.com/[tool-name]?[query_string]**
 
@@ -107,7 +107,7 @@ Supported arguments in query_string:
 |  country  |  _Country Code_  |  -  |  The request appears as if it was originated from the specified country. Note: This overrides the Google AppEngine header.  |
 |  city  |  _City Name_  |  -  |  The request appears as if it was originated from the specified city. Note: This overrides the Google AppEngine header. It must be used together with country (e.g., city=Rome&country=IT). Note that these location parameters (country, city, latitude, longitude) can be defined by M-Lab tool developers and can be arbitrary. They are useful when debugging queries to determine what mlab-ns would return for a user with this location.  |
 
-#### Geo-based server selection policy
+### Geo-based server selection policy
 By default, mlab-ns selects a SliverTool using the ‘closest-node’ policy, which means that the user is directed to a server in the geographically closest site. The server is chosen each time randomly from the servers in the same site, to ensure fairness. The geolocation data of the client making the request is included automatically in the headers of the request by Google AppEngine infrastructure:
 
     self.request.headers['X-AppEngine-City']
@@ -115,7 +115,7 @@ By default, mlab-ns selects a SliverTool using the ‘closest-node’ policy, wh
     self.request.headers['X-AppEngine-Country']
     self.request.headers['X-AppEngine-CityLatLong']
 
-##### Unknown location
+#### Unknown location
 
 Sometimes Google AppEngine does not provide geolocation info for an incoming request. 
 Nevertheless, mlab-ns still needs to provide an answer in such cases.
@@ -132,14 +132,14 @@ If the Google AppEngine header does not have any location information, lat and l
 Using these tables increases the lookup response time.
 
 mlab-ns logs all the requests in which geolocation fails. Based on those logs, we may revisit the strategy above.
-## Logging
+# Logging
 mlab-ns logs all lookup requests using standard AppEngine logging.
 
-## Monitoring
+# Monitoring
 Maps with sliver status (ipv4/ipv6, broken down by tool): http://mlab-ns.appspot.com/admin/map/
 
-## Privacy
+# Privacy
 https://docs.google.com/document/pub?id=1yQp7CcZngY6AfndoxvIbz8MzxcO7MpjZaj_VGFWe6Mo
 
-## Code repository (with unit tests)
+# Code repository (with unit tests)
 https://github.com/m-lab/mlab-ns
